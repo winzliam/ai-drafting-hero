@@ -3,7 +3,7 @@
 DraftHero helps players plan the hero draft (bans and picks) in **RoV / Arena of Valor**, a 5v5 mobile MOBA.
 It learns from professional matches and ranks every hero for the next ban or pick, then explains its choices in plain Thai.
 
-**Live demo:** _coming soon_ · the interface is in Thai
+**Live demo:** [drafthero.onrender.com](https://drafthero.onrender.com) · the interface is in Thai · free hosting: the first visit after a quiet period can take about a minute to wake the server
 
 The live demo runs this same code, together with the private match data and trained models (see [Running it](#running-it)).
 
@@ -79,7 +79,7 @@ About 120 heroes are available, so a top-5 hit rate of over 50% means the actual
 - **Machine learning:** LightGBM (LambdaRank), NumPy, scikit-learn and SciPy for training
 - **Data collection:** OpenCV
 - **Frontend:** plain HTML, CSS and JavaScript (no framework, no build step), responsive layout and dark mode
-- **Hosting:** Render
+- **Hosting:** Render (free web service)
 
 ## Project structure
 
