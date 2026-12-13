@@ -74,6 +74,7 @@ def main():
         '# run-time only (scikit-learn is needed for training, not for the web app)\n'
         'numpy==2.5.1\nlightgbm==4.7.0\nfastapi==0.166.0\npydantic==2.14.4\nuvicorn==0.52.2\n', encoding='utf-8')
     (OUT / '.python-version').write_text('3.13\n', encoding='utf-8')
+    (OUT / '.gitattributes').write_text('* text=auto eol=lf\n*.png binary\n*.db binary\n', encoding='utf-8')   # same line endings on Windows and Linux
     (OUT / '.gitignore').write_text('__pycache__/\n*.pyc\n*.log\n', encoding='utf-8')
     (OUT / 'render.yaml').write_text(
         'services:\n'

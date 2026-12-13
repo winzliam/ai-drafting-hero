@@ -86,6 +86,7 @@ def main():
         shutil.copy2(f, shots / f.name)
     shutil.copy2(ROOT / 'docs' / 'README_public.md', OUT / 'README.md')
     (OUT / 'LICENSE').write_text(LICENSE, encoding='utf-8')
+    (OUT / '.gitattributes').write_text('* text=auto eol=lf\n*.png binary\n*.db binary\n', encoding='utf-8')   # same line endings on Windows and Linux
     (OUT / '.gitignore').write_text(GITIGNORE, encoding='utf-8')
     (OUT / 'requirements.txt').write_text(REQUIREMENTS, encoding='utf-8')
 
