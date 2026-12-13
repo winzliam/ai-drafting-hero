@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DraftHero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+// theme: saved choice, otherwise the OS setting (set before paint to avoid a flash)
+(function () {
+  var s = localStorage.getItem('theme');
+  document.documentElement.dataset.theme = s || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+})();
+</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="#home">Draft<b>Hero</b></a>
+  <nav>
+    <a href="#draft" data-nav="draft">ดราฟต์แข่ง</a>
+    <a href="#analyze" data-nav="analyze">วิเคราะห์ดราฟต์</a>
+    <a href="#history" data-nav="history">ประวัติ</a>
+    <button class="theme-btn" id="themeBtn" title="สลับโหมดสว่าง/มืด"></button>
+  </nav>
+</header>
+
+<main>
+  <!-- ======================= HOME ======================= -->
+  <section id="tab-home" class="tabpane home">
+    <h1>วางแผนดราฟต์ RoV แบบโปร</h1>
+    <p class="lead">ฝึกดราฟต์กับ AI ที่เรียนจากเกมแข่งจริง หรือให้ AI ช่วยวิเคราะห์ดราฟต์ของคุณ</p>
+    <div class="home-cards">
+      <a class="home-card" href="#draft">
+        <div class="ic">⚔</div>
+        <h3>ดราฟต์แข่ง</h3>
+        <p>แข่งกับ AI สไตล์โปร หรือ AI ทีมดัง หรือเพื่อนบนจอเดียวกัน · แพตช์ล่าสุด · Bo1–Bo7 · จับเวลาแบบแข่งจริง · ประเมินดราฟต์สั้น ๆ ท้ายเกม</p>
+        <span class="hbtn">เริ่มดราฟต์</span>
+      </a>
+      <a class="home-card" href="#analyze">
+        <div class="ic">🔍</div>
+        <h3>วิเคราะห์ดราฟต์</h3>
+        <p>ใส่ดราฟต์จากเกมที่แข่งจริง ย้อนหลังได้ตามวันที่แข่ง แล้วดูจุดดี จุดเสี่ยง สิ่งที่ควรแก้ และอันดับทุกช่องของทั้งสองฝั่ง</p>
+        <span class="hbtn o">ใส่ดราฟต์</span>
+      </a>
+    </div>
+    <div class="trend">
+      <div class="lbl">ฮีโร่มาแรงแพตช์นี้</div>
+      <div class="trend-row" id="trendRow"></div>
+    </div>
+    <a class="hist-link" href="#history">ดูประวัติการแข่งขัน →</a>
+    <p class="disc" id="homeDisc"></p>
+  </section>
+
+  <!-- ======================= FEATURE 1 · SETUP ======================= -->
+  <section id="tab-setup" class="tabpane home setup-page">
+    <h1>ตั้งค่าดราฟต์แข่ง <span class="setup-sub" id="patchNote"></span></h1>
+    <div class="sp"></div>
+    <div class="setup-card">
+      <div class="opt">
+        <div class="opt-l">คู่แข่ง</div>
+        <div class="opt-r">
+          <div class="seg" data-key="opponent">
+            <button data-v="pro">AI สไตล์โปร</button>
+            <button data-v="team">AI ทีมดัง</button>
+            <button data-v="friend">เพื่อนบนจอเดียวกัน</button>
+          </div>
+          <div class="opt-note" id="oppNote"></div>
+          <div id="teamPick" class="team-grid hidden"></div>
+          <div id="friendNames" class="friend-names hidden">
+            <label>ชื่อผู้เล่น 1 <input id="p1Name" maxlength="20" placeholder="ผู้เล่น 1"></label>
+            <label>ชื่อผู้เล่น 2 <input id="p2Name" maxlength="20" placeholder="ผู้เล่น 2"></label>
+          </div>
+        </div>
+      </div>
+      <div class="opt-grid">
+      <div class="opt">
+        <div class="opt-l">ซีรีส์</div>
+        <div class="opt-r">
+          <div class="seg" data-key="bo">
+            <button data-v="1">Bo1</button><button data-v="3">Bo3</button><button data-v="5">Bo5</button><button data-v="7">Bo7</button>
+          </div>
+          <div class="opt-note" id="boNote"></div>
+        </div>
+      </div>
+      <div class="opt">
+        <div class="opt-l">เวลา</div>
+        <div class="opt-r">
+          <div class="seg" data-key="timer">
+            <button data-v="free">เวลาอิสระ</button>
+            <button data-v="timed">จับเวลาแบบแข่งจริง</button>
+          </div>
+          <div class="opt-note" id="timerNote"></div>
+        </div>
+      </div>
+      <div class="opt">
+        <div class="opt-l">คำแนะนำจาก AI</div>
+        <div class="opt-r">
+          <div class="seg" data-key="hints">
+            <button data-v="on">เปิด</button>
+            <button data-v="off">ปิด</button>
+          </div>
+          <div class="opt-note">เปิดหรือปิดได้ระหว่างเกม</div>
+        </div>
+      </div>
+      <div class="opt" id="sideOpt">
+        <div class="opt-l">ฝั่งในเกมแรก</div>
+        <div class="opt-r">
+          <div class="seg" data-key="side">
+            <button data-v="blue" class="sd-blue"><i class="dot"></i>น้ำเงิน</button>
+            <button data-v="red" class="sd-red"><i class="dot"></i>แดง</button>
+          </div>
+          <div class="opt-note">ฝั่งน้ำเงินได้แบนและเลือกก่อน</div>
+        </div>
+      </div>
+      </div>
+      <div class="setup-foot">
+        <button class="hbtn big" id="startSeries">เริ่มดราฟต์</button>
+        <a href="#" id="resetSetup" class="reset-link">คืนค่าเริ่มต้น</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= FEATURE 2 · step 2.1: analyse setup ======================= -->
+  <section id="tab-aset" class="tabpane home setup-page">
+    <h1>วิเคราะห์ดราฟต์จากเกมจริง</h1>
+    <div class="sp"></div>
+    <div class="setup-card aset-card">
+      <div class="opt">
+        <div class="opt-l">วันที่แข่ง <span class="muted">(ไม่บังคับ)</span></div>
+        <div class="opt-r">
+          <input type="date" id="aDate" class="a-date">
+          <div class="opt-note" id="aDateNote"></div>
+        </div>
+      </div>
+      <div class="opt">
+        <div class="opt-l">ชื่อทีม <span class="muted">(ไม่บังคับ)</span></div>
+        <div class="opt-r">
+          <div class="friend-names">
+            <label><i class="dot-b"></i><input id="aTeamA" maxlength="20" placeholder="ทีม A"></label>
+            <label><i class="dot-r"></i><input id="aTeamB" maxlength="20" placeholder="ทีม B"></label>
+          </div>
+          <div class="opt-note">ทีมแรกคือฝั่งน้ำเงินในเกม 1 · ถ้าไม่ใส่จะใช้ชื่อ ทีม A / ทีม B</div>
+        </div>
+      </div>
+      <div class="opt">
+        <div class="opt-l">ซีรีส์</div>
+        <div class="opt-r">
+          <div class="seg" data-key="bo">
+            <button data-v="1">Bo1</button><button data-v="3">Bo3</button><button data-v="5">Bo5</button><button data-v="7">Bo7</button>
+          </div>
+          <div class="opt-note" id="aBoNote"></div>
+        </div>
+      </div>
+      <div class="setup-foot">
+        <button class="hbtn big" id="aStart">เริ่มกรอกดราฟต์</button>
+        <a href="#" id="aReset" class="reset-link">คืนค่าเริ่มต้น</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= DRAFT BOARD: Feature 1 play (#play) and Feature 2 entry (#review) ======================= -->
+  <section id="tab-play" class="tabpane play-page">
+    <div class="pl-head">
+      <div class="pl-info" id="plInfo"></div>
+      <div class="pl-mid">
+        <div class="pl-turn" id="plTurn"></div>
+        <div class="pl-clock hidden" id="plClock"><span id="clockTxt"></span><i class="clock-bar"><b id="clockBar"></b></i><button id="pauseBtn" class="clock-btn">หยุดเวลา</button></div>
+      </div>
+      <div class="pl-hint"><div class="pl-nav" id="plNav"><button id="undoPlay" class="clock-btn">ย้อนกลับ</button><button id="redoPlay" class="clock-btn">เดินหน้า</button></div><span id="hintWrap" class="hint-wrap">คำแนะนำ AI <button id="hintBtn" class="tog" title="เปิดหรือปิดได้ระหว่างเกม"><i></i></button></span></div>
+    </div>
+    <div class="pl-board">
+      <div class="pl-team" id="plBlue"></div>
+      <div class="pl-center">
+        <div id="plHints" class="pl-hints"></div>
+        <div id="plPick" class="pl-pick">
+          <div class="pl-tools">
+            <input id="plSearch" placeholder="ค้นหาฮีโร่" autocomplete="off">
+            <div class="seg" id="plLane"></div>
+            <button id="noBanBtn" class="clock-btn hidden">ไม่แบน</button>
+            <label class="pl-hide"><input type="checkbox" id="plHide"> <span id="plHideLbl">ซ่อนตัวที่เราใช้แล้ว</span></label>
+          </div>
+          <div id="plPool" class="pl-pool"></div>
+        </div>
+        <div id="plPanel" class="pl-panel hidden"></div>
+      </div>
+      <div class="pl-team" id="plRed"></div>
+    </div>
+    <div id="plSum" class="pl-sum hidden"></div>
+  </section>
+
+  <!-- ======================= HISTORY (Feature 3) ======================= -->
+  <section id="tab-history" class="tabpane play-page hist-page">
+    <div id="histBox"></div>
+  </section>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

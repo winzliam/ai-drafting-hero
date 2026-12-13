@@ -1,0 +1,8 @@
+# private: match data, database, trained models, game images
+Data/
+Source/
+app/database/*.db
+app/models/
+__pycache__/
+*.pyc
+*.log
