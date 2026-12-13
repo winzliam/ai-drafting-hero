@@ -5,6 +5,8 @@ It learns from professional matches and ranks every hero for the next ban or pic
 
 **Live demo:** _coming soon_ · the interface is in Thai
 
+The live demo runs this same code, together with the private match data and trained models (see [Running it](#running-it)).
+
 ![Home](docs/screenshots/home.png)
 
 ## Features
