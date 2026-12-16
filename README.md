@@ -1,9 +1,9 @@
-# DraftHero: AI draft assistant for RoV
+# DraftVictory: AI draft assistant for RoV
 
-DraftHero helps players plan the hero draft (bans and picks) in **RoV / Arena of Valor**, a 5v5 mobile MOBA.
+DraftVictory helps players plan the hero draft (bans and picks) in **RoV / Arena of Valor**, a 5v5 mobile MOBA.
 It learns from professional matches and ranks every hero for the next ban or pick, then explains its choices in plain Thai.
 
-**Live demo:** [drafthero.onrender.com](https://drafthero.onrender.com) · the interface is in Thai · free hosting: the first visit after a quiet period can take about a minute to wake the server
+**Live demo:** [draftvictory.onrender.com](https://draftvictory.onrender.com) · the interface is in Thai · free hosting: the first visit after a quiet period can take about a minute to wake the server
 
 The live demo runs this same code, together with the private match data and trained models (see [Running it](#running-it)).
 
@@ -57,7 +57,7 @@ The test set is a separate **international tournament (58 games)** held out from
 
 | | Top 1 | Top 5 | Top 10 |
 |---|---|---|---|
-| **DraftHero** | **17.8%** | **53.3%** | **72.4%** |
+| **DraftVictory** | **17.8%** | **53.3%** | **72.4%** |
 | Most-picked heroes for the lanes still open | 11.6% | 34.1% | 55.0% |
 | Most-picked heroes recently | 10.2% | 20.7% | 30.9% |
 | Random | 1.2% | 5.5% | 10.3% |
@@ -66,7 +66,7 @@ The test set is a separate **international tournament (58 games)** held out from
 
 | | Top 1 | Top 5 | Top 10 |
 |---|---|---|---|
-| **DraftHero** | **30.0%** | **67.0%** | **81.2%** |
+| **DraftVictory** | **30.0%** | **67.0%** | **81.2%** |
 | Most-banned heroes recently | 22.0% | 51.3% | 68.3% |
 | Random | 0.6% | 3.9% | 9.1% |
 
@@ -112,7 +112,7 @@ Or try the live demo.
 
 ## Disclaimer
 
-DraftHero is an independent fan project. It is not affiliated with or endorsed by the developers or publishers of RoV / Arena of Valor. Hero names, images and other game assets belong to their owners.
+DraftVictory is an independent fan project. It is not affiliated with or endorsed by the developers or publishers of RoV / Arena of Valor. Hero names, images and other game assets belong to their owners.
 
 ## License
 

@@ -79,7 +79,7 @@ def main():
     (OUT / 'render.yaml').write_text(
         'services:\n'
         '  - type: web\n'
-        '    name: drafthero\n'
+        '    name: draftvictory\n'
         '    runtime: python\n'
         '    plan: free\n'
         '    buildCommand: pip install -r requirements.txt\n'
@@ -90,7 +90,7 @@ def main():
         '      - key: DRAFTHERO_PUBLIC\n'
         '        value: "1"\n', encoding='utf-8')
     (OUT / 'README.md').write_text(
-        '# DraftHero\n\nเครื่องมือช่วยดราฟต์ RoV\n\n'
+        '# DraftVictory\n\nเครื่องมือช่วยดราฟต์ RoV\n\n'
         'รันในเครื่อง: `pip install -r requirements.txt` แล้ว `python app/backend/main.py` → http://127.0.0.1:8000\n\n'
         'โฟลเดอร์นี้สร้างอัตโนมัติด้วย make_deploy.py อย่าแก้ไฟล์ในนี้ตรง ๆ\n', encoding='utf-8')
 

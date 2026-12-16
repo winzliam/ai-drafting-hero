@@ -34,7 +34,7 @@ st, meta = call('/api/meta')
 check(st == 200 and len(meta['heroes']) == 123 and len(meta['slots']) == 18, f'meta: {len(meta["heroes"])} heroes, {len(meta["slots"])} slots)')
 check('version' not in meta and 'eval' not in meta and 'n_trees' not in meta, 'meta hides model details')
 st, page = call('/')
-check(st == 200 and b'DraftHero' in page, 'index.html served')
+check(st == 200 and b'DraftVictory' in page, 'index.html served')
 st, tr = call('/api/trending')
 check(st == 200 and len(tr['heroes']) == 8 and all(h in meta['heroes'] for h in tr['heroes']), f'trending: {tr["heroes"][:3]}...')
 for f in ('/app.js', '/style.css'):
