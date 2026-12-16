@@ -60,6 +60,8 @@ body.page-home { background: var(--a-bg); color: var(--a-text); }
 .hist-link { display: inline-block; margin-top: 40px; color: var(--a-accent); font-weight: 500; text-decoration: none; }
 .hist-link:hover { text-decoration: underline; }
 .home .disc { margin: 28px auto 0; max-width: 640px; color: var(--a-faint); font-size: 12px; font-family: Sarabun, sans-serif; }
+.home .credit { margin: 14px auto 0; color: var(--a-muted); font-size: 13px; }
+.home .credit a { color: var(--a-accent); }
 
 /* ---------- Feature 1 setup (template A) - compact: fits 1366x768 without scrolling */
 .setup-page { padding: 4px 8px; }
