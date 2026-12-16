@@ -283,6 +283,7 @@ function whoName(sd) {   // full label for a side in this game
   return ownerOf(sd) === 'me' ? 'เรา' : (s.opponent === 'team' ? `AI ทีม ${s.team.toUpperCase()}` : 'AI');
 }
 function badgeName(owner) {   // short label for pool badges
+  if (isReview()) return owner === 'me' ? 'A' : 'B';
   if (isFriend()) return owner === 'me' ? 'P1' : 'P2';
   return owner === 'me' ? 'เรา' : 'AI';
 }
@@ -548,7 +549,7 @@ function renderPlayPool() {
     const tips = [h];
     if (usedMe) tips.push(`${isFriend() ? whoName(actor) : 'คุณ'}ใช้ไปแล้วในเกม ${mine[h]}${r.action === 'ban' ? ' (เลือกซ้ำไม่ได้ แต่แบนได้)' : ''}`);
     if (usedThem) tips.push(`${whoName(otherSide(actor))} ใช้ไปแล้วในเกม ${theirs[h]} ไม่ต้องแบน`);
-    const badges = (usedMe ? `<em class="bd ${actor}">${mineB}${isFriend() ? ' ' : ''}ใช้แล้ว</em>` : '') + (usedThem ? `<em class="bd ${otherSide(actor)}">${theirB}${isFriend() ? ' ' : ''}ใช้แล้ว</em>` : '');
+    const badges = (usedMe ? `<em class="bd ${actor}"><b>${mineB}</b>ใช้แล้ว</em>` : '') + (usedThem ? `<em class="bd ${otherSide(actor)}"><b>${theirB}</b>ใช้แล้ว</em>` : '');
     return `<div class="pp ${dim ? 'off' : ''} ${taken ? 'taken' : ''} ${myTurn && !dim ? 'can' : ''}" data-hero="${esc(h)}" title="${esc(tips.join(' · '))}">
       <img src="${heroImg(h)}" loading="lazy" alt=""><div class="pp-n">${esc(h)}</div>${badges ? `<div class="pp-b">${badges}</div>` : ''}</div>`;
   }).join('');
