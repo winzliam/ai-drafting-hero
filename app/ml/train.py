@@ -70,6 +70,20 @@ def summary(r):
                 mrr=float(np.mean(1 / r)), median_rank=float(np.median(r)))
 
 
+def lane_baseline(X, y, G, COL):
+    """Pick baseline: recent pick rate x how often the hero plays the lanes the team still has open, without heroes the
+    team already used in the series. Many heroes score 0, so hits are the expected value with ties broken at random."""
+    score = X[:, COL['pr_rec']].astype(float) * X[:, COL['role_fit_own']]
+    score[X[:, COL['used_my_team']] > 0] = -1
+    hits, p = [], 0
+    for g in G:
+        s = score[p:p + g]; t = s[y[p:p + g].argmax()]
+        above, tied = (s > t).sum(), (s == t).sum()
+        hits.append([np.clip((k - above) / tied, 0, 1) for k in (1, 5, 10)]); p += g
+    top1, top5, top10 = np.mean(hits, axis=0)
+    return dict(queries=len(G), top1=float(top1), top5=float(top5), top10=float(top10))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--feature-set', default='v2', choices=FeatureBuilder.FEATURE_SETS)
@@ -112,6 +126,8 @@ def main():
             'aic_random': summary(ranks(rr.random(len(yte)), yte, Gte)),
             'validate_model': summary(ranks(mdl.predict(Xva), yva, Gva)),
         }
+        if kind == 'pick':
+            metrics['aic_baseline_open_lanes'] = lane_baseline(Xte, yte, Gte, fb.COL)
         # final model: every match, AIC included
         Xall, yall, Gall, _ = build_queries(fb, alljs, kind, NEG, rng)
         fin = lgb.LGBMRanker(n_estimators=n_trees, **PARAMS).fit(Xall, yall, group=Gall)
@@ -120,6 +136,9 @@ def main():
         a = metrics['aic_model']; b = metrics['aic_baseline_recent_pick_rate' if kind == 'pick' else 'aic_baseline_recent_ban_rate']
         print(f'{kind}: trees {n_trees} | AIC top-1 {a["top1"]:.1%} top-5 {a["top5"]:.1%} top-10 {a["top10"]:.1%} MRR {a["mrr"]:.3f} '
               f'| baseline top-10 {b["top10"]:.1%} | final model fitted on {len(Gall)} queries')
+        if kind == 'pick':
+            c = metrics['aic_baseline_open_lanes']
+            print(f'      open-lane baseline: top-1 {c["top1"]:.1%} top-5 {c["top5"]:.1%} top-10 {c["top10"]:.1%}')
     (out / 'model_info.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
     if args.no_current:
         print(f'saved {out}; current.txt unchanged ({time.time() - t0:.0f} s)')
