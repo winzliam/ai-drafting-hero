@@ -58,6 +58,7 @@ The test set is a separate **international tournament (58 games)** held out from
 | | Top 1 | Top 5 | Top 10 |
 |---|---|---|---|
 | **DraftHero** | **17.8%** | **53.3%** | **72.4%** |
+| Most-picked heroes for the lanes still open | 11.6% | 34.1% | 55.0% |
 | Most-picked heroes recently | 10.2% | 20.7% | 30.9% |
 | Random | 1.2% | 5.5% | 10.3% |
 
@@ -68,6 +69,8 @@ The test set is a separate **international tournament (58 games)** held out from
 | **DraftHero** | **30.0%** | **67.0%** | **81.2%** |
 | Most-banned heroes recently | 22.0% | 51.3% | 68.3% |
 | Random | 0.6% | 3.9% | 9.1% |
+
+The "lanes still open" baseline ranks heroes by recent pick rate, weighted by how often they play the lanes the team has not filled yet, and skips heroes the team already used in the series. Ties are broken at random. Like the model, it is given the lanes of earlier picks as they were finally played.
 
 About 120 heroes are available, so a top-5 hit rate of over 50% means the actual choice is usually among the first few suggestions.
 
