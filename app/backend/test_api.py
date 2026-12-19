@@ -98,5 +98,22 @@ normal = [m for m in ms if m['mode'] != 'global_ban_pick'][0]
 st, e = call(f'/api/matches/{normal["match_id"]}/replay'); check(st == 400, 'replay of normal ban pick refused')
 st, e = call('/api/matches/nope.json/replay'); check(st == 404, 'unknown match 404')
 
+# --- Flowborn: one team cannot have both, the two teams can
+st0 = dict(bans={'blue': ['Rouie', 'Tamyn'], 'red': ['Dolia', 'Marja']}, picks={'blue': ['Flowborn(Mage)']}, top=0)
+st, r = call('/api/recommend', st0)
+check(st == 200 and 'Flowborn(Carry)' in [x['hero'] for x in r['recommendations']], 'Flowborn: red may pick Carry when blue has Mage')
+st, r = call('/api/recommend', dict(st0, picks={'blue': ['Flowborn(Mage)'], 'red': ['Billow', 'Lorion']}))
+check(st == 200 and r['side'] == 'blue' and 'Flowborn(Carry)' not in [x['hero'] for x in r['recommendations']], 'Flowborn: blue is not offered Carry after Mage')
+st, r = call('/api/recommend', dict(st0, picks={'blue': ['Flowborn(Mage)', 'Flowborn(Carry)'], 'red': ['Billow']}))
+check(st == 400, 'Flowborn: both in one team refused')
+
+# --- ask (only questions that never reach Gemini, so the test uses no quota)
+st, lf = call('/api/ask/left'); check(st == 200 and lf['left'] <= lf['per_day'], f'ask: {lf["left"]} questions left today')
+st, r = call('/api/ask', {'question': 'teemi เล่นเลนไหน'})
+check(st == 200 and r['status'] == 'ask_back' and set(r['options']) == {'Teemee', 'Teeri'} and r['left'] == lf['left'], 'ask: unclear name asks back, not counted')
+st, r = call('/api/ask', {'question': ''}); check(st == 422, 'ask: empty question refused')
+st, r = call('/api/ask', {'question': 'ก' * 301}); check(st == 422, 'ask: too long question refused')
+check('raw' not in json.dumps(r) and 'understood' not in call('/api/ask', {'question': 'teemi เล่นเลนไหน'})[1], 'ask: internal fields not sent')
+
 print('\nALL PASSED' if not fails else f'\n{len(fails)} FAILED')
 sys.exit(1 if fails else 0)

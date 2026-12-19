@@ -19,6 +19,8 @@ FILES = [
     'app/ml/features.py', 'app/ml/train.py', 'app/ml/draft_eval.py', 'app/ml/train_draft_eval.py',
     'app/backend/main.py', 'app/backend/recommender.py', 'app/backend/analyze.py', 'app/backend/reasons.py',
     'app/backend/test_api.py',
+    'app/rag/knowledge.py', 'app/rag/search.py', 'app/rag/ask.py', 'app/rag/eval.py',
+    'app/rag/test_search.py', 'app/rag/test_ask.py', 'app/rag/hero_names_th.json',
     'app/frontend/index.html', 'app/frontend/app.js', 'app/frontend/style.css',
 ]
 SCREENSHOTS = ROOT / 'docs' / 'screenshots'
@@ -51,6 +53,9 @@ Data/
 Source/
 app/database/*.db
 app/models/
+app/rag/*.npz
+app/rag/eval_results*.json
+.env
 __pycache__/
 *.pyc
 *.log
@@ -92,7 +97,9 @@ def main():
 
     # safety net: nothing private may slip in
     bad = [p for p in OUT.rglob('*') if p.is_file() and '.git' not in p.relative_to(OUT).parts
-           and (p.suffix in ('.db', '.json', '.csv', '.ipynb') or p.name.endswith('_model.txt'))]
+           and (p.suffix in ('.db', '.json', '.csv', '.ipynb', '.npz') or p.name.endswith('_model.txt')
+                or p.name == '.env')
+           and p.name != 'hero_names_th.json']   # Thai spellings of hero names, written by hand
     if bad:
         raise SystemExit(f'private-looking files in showcase/: {bad}')
     files = [p for p in OUT.rglob('*') if p.is_file() and '.git' not in p.relative_to(OUT).parts]

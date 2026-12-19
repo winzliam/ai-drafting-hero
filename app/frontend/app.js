@@ -36,6 +36,7 @@ async function init() {
   initSetup();
   initAset();
   initPlay();
+  initAsk();
   loadSeries();
   loadReview();
   await openFromHash();
@@ -64,7 +65,7 @@ async function openFromHash() {
   if (p.get('hist')) { showTab('history'); renderHistory(p.get('hist')); return; }
   if (raw === 'review' && !S.review) { location.replace('#analyze'); return; }
   if (raw === 'play' && !S.f1) { location.replace('#draft'); return; }
-  const page = { draft: 'setup', play: 'play', analyze: 'aset', review: 'play', history: 'history' }[raw] || 'home';
+  const page = { draft: 'setup', play: 'play', analyze: 'aset', review: 'play', history: 'history', ask: 'ask' }[raw] || 'home';
   const nav = raw === 'review' ? 'analyze' : ({ setup: 'draft', play: 'draft', aset: 'analyze' }[page] || page);
   if (page === 'play') {   // the board shows the F1 series on #play and the F2 review on #review
     const want = raw === 'review' ? S.review : S.f1;
@@ -75,6 +76,7 @@ async function openFromHash() {
   showTab(page, nav);
   if (page === 'play') openPlay();
   if (page === 'history') renderHistory();
+  if (page === 'ask') openAsk();
 }
 
 // ---------------------------------------------------------------- Feature 1 · step 1.1: series setup
@@ -302,6 +304,14 @@ function playBody() {
     top: 0, patch_weight: PATCH_WEIGHT, rules: true,
   };
 }
+// Game rule: one team cannot have both Flowborn heroes. -> the Flowborn this side may no longer pick, or null.
+// skipSlot: the pick slot being replaced (review edit), so swapping one Flowborn for the other is allowed.
+const FLOWBORN = ['Flowborn(Mage)', 'Flowborn(Carry)'];
+function flowbornBlock(sd, skipSlot = -1) {
+  const own = S.series.cur.picks[sd].filter((p, i) => i !== skipSlot).map((p) => p.hero);
+  const have = FLOWBORN.find((h) => own.includes(h));
+  return have ? FLOWBORN[1 - FLOWBORN.indexOf(have)] : null;
+}
 function takenNow() {
   const g = S.series.cur, out = new Set();
   for (const sd of ['blue', 'red']) { g.bans[sd].forEach((h) => h && out.add(h)); g.picks[sd].forEach((p) => out.add(p.hero)); }
@@ -311,7 +321,8 @@ function takenNow() {
 function skipFor(r) {
   const off = takenNow();
   const used = r.action === 'pick' ? usedOfSide(r.side) : usedOfSide(otherSide(r.side));   // banning a hero the opponent can no longer pick is wasted
-  return (h) => off.has(h) || !!used[h];
+  const fb = r.action === 'pick' ? flowbornBlock(r.side) : null;
+  return (h) => off.has(h) || !!used[h] || h === fb;
 }
 
 function openPlay() {
@@ -374,6 +385,7 @@ function humanPick(hero) {
   if (PL.busy || clockPaused() || !r || r.done || g.phase !== 'draft' || isAI(r.side)) return;
   // Global Ban: a team cannot PICK a hero it used earlier in the series, but it may still ban it (the other team can pick it)
   if (takenNow().has(hero) || (r.action === 'pick' && usedOfSide(r.side)[hero])) return;
+  if (r.action === 'pick' && hero === flowbornBlock(r.side)) { toast('ทีมเดียวกันมี Flowborn ได้ตัวเดียว'); return; }
   $('plSearch').value = '';   // search done: the pool goes back to the lane tab the user had chosen
   g.redo = [];
   place(hero);
@@ -398,6 +410,7 @@ function editSlot(hero) {
   if (hero === cur) { PL.edit = null; renderBoard(); return; }
   if (hero && takenNow().has(hero)) { toast(`${hero} ถูกแบนหรือเลือกไปแล้วในเกมนี้`); return; }
   if (hero && t.action === 'pick' && usedOfSide(t.side)[hero]) { toast(`${whoName(t.side)} ใช้ ${hero} ไปแล้วในเกม ${usedOfSide(t.side)[hero]} เลือกซ้ำไม่ได้`); return; }
+  if (hero && t.action === 'pick' && hero === flowbornBlock(t.side, t.n - 1)) { toast(`${whoName(t.side)} มี ${FLOWBORN.find((f) => f !== hero)} แล้ว ทีมเดียวกันมี Flowborn ได้ตัวเดียว`); return; }
   if (!hero && t.action !== 'ban') return;
   if (t.action === 'ban') list[t.n - 1] = hero; else list[t.n - 1] = { hero, role: null };
   PL.edit = null; g.redo = []; $('plSearch').value = '';
@@ -543,10 +556,12 @@ function renderPlayPool() {
   $('plLane').classList.toggle('paused', !!q);   // searching looks through every lane; the chosen tab comes back when the search is cleared
   $('plHideLbl').textContent = isFriend() ? 'ซ่อนตัวที่ฝั่งนี้ใช้แล้ว' : 'ซ่อนตัวที่เราใช้แล้ว';
   const mineB = badgeName(ownerOf(actor)), theirB = badgeName(ownerOf(otherSide(actor)));
+  const fb = r.action === 'pick' && !r.done ? flowbornBlock(r.side, et && et.action === 'pick' ? et.n - 1 : -1) : null;
   $('plPool').innerHTML = m.heroes.filter((h) => (!q || h.toLowerCase().includes(q)) && (q || !PL.lane || (m.lanes[h] || [m.main_lane[h]]).includes(PL.lane)) && !(hide && mine[h])).map((h) => {
     const taken = off.has(h), usedMe = !!mine[h], usedThem = !!theirs[h];
-    const dim = taken || (usedMe && r.action === 'pick');
+    const dim = taken || (usedMe && r.action === 'pick') || h === fb;
     const tips = [h];
+    if (h === fb) tips.push(`ทีมนี้มี ${FLOWBORN.find((f) => f !== h)} แล้ว ทีมเดียวกันมี Flowborn ได้ตัวเดียว`);
     if (usedMe) tips.push(`${isFriend() ? whoName(actor) : 'คุณ'}ใช้ไปแล้วในเกม ${mine[h]}${r.action === 'ban' ? ' (เลือกซ้ำไม่ได้ แต่แบนได้)' : ''}`);
     if (usedThem) tips.push(`${whoName(otherSide(actor))} ใช้ไปแล้วในเกม ${theirs[h]} ไม่ต้องแบน`);
     const badges = (usedMe ? `<em class="bd ${actor}"><b>${mineB}</b>ใช้แล้ว</em>` : '') + (usedThem ? `<em class="bd ${otherSide(actor)}"><b>${theirB}</b>ใช้แล้ว</em>` : '');
@@ -1102,10 +1117,80 @@ function initPlay() {
   };
 }
 
+// ---------------------------------------------------------------- ถาม-ตอบ AI (RAG)
+// The answers stay in this browser tab only (sessionStorage); the server keeps no questions.
+const ASK_KEY = 'ask_log';
+const ASK_EXAMPLES = ['ฮีโร่ตัวไหนวินเรตสูงสุด', 'ใครชนะ Florentino บ่อย', 'แพตช์ล่าสุดใครโดนเนิร์ฟบ้าง', 'คู่หูของ Hayate มีใครบ้าง', 'ทำไมคนชอบแบน Rouie', 'โรมตัวไหนมีสตัน'];
+const ASK = { log: [], busy: false };
+function initAsk() {
+  try { ASK.log = JSON.parse(sessionStorage.getItem(ASK_KEY) || '[]'); } catch (e) { ASK.log = []; }
+  $('askDisc').textContent = DISCLAIMER;
+  $('askEx').innerHTML = '<span class="ask-ex-l">ลองถาม</span>' + ASK_EXAMPLES.map((q) => `<button class="ask-chip">${esc(q)}</button>`).join('');
+  $('askEx').querySelectorAll('.ask-chip').forEach((b) => { b.onclick = () => { $('askQ').value = b.textContent; askCount(); sendAsk(b.textContent); }; });
+  const q = $('askQ');
+  q.addEventListener('input', askCount);
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendAsk(q.value); } });
+  $('askBtn').onclick = () => sendAsk(q.value);
+  $('askLog').addEventListener('click', (e) => {
+    const opt = e.target.closest('.ask-opt');
+    if (opt) { const x = ASK.log[+opt.dataset.i]; sendAsk(x.q, opt.dataset.h); return; }
+    const c = e.target.closest('.ask-cite');
+    if (c) { const d = c.closest('.ask-item').querySelector('details'); if (d) { d.open = true; const s = d.querySelector(`[data-no="${c.dataset.no}"]`); if (s) { s.classList.add('flash'); setTimeout(() => s.classList.remove('flash'), 1200); } } }
+  });
+}
+function askCount() { $('askCount').textContent = `${$('askQ').value.length}/300`; }
+async function openAsk() {
+  renderAskLog();
+  setTimeout(() => $('askQ').focus(), 0);
+  try {
+    const r = await api('/api/ask/left');
+    askLeftText(r.ready ? r.left : null);
+  } catch (e) { askLeftText(null); }
+}
+function askLeftText(left) {
+  $('askLeft').textContent = left === null ? 'ระบบถามตอบยังไม่เปิดใช้' : `วันนี้ถามได้อีก ${left} คำถาม`;
+  $('askBtn').disabled = left === 0 || left === null;
+}
+async function sendAsk(text, meant = null) {
+  const q = String(text || '').trim();
+  if (!q || ASK.busy) return;
+  ASK.busy = true; $('askBtn').disabled = true;
+  ASK.log.unshift({ q, meant, wait: true });
+  renderAskLog();
+  try {
+    const r = await api('/api/ask', { question: q, meant });
+    ASK.log[0] = { q, meant, ...r };
+    askLeftText(r.left);
+    if (!meant) $('askQ').value = '';
+    askCount();
+  } catch (e) {
+    ASK.log.shift();
+    toast(e.message);
+  } finally {
+    ASK.busy = false;
+    if ($('askLeft').textContent.indexOf(' 0 ') < 0 && $('askLeft').textContent.indexOf('ยังไม่') < 0) $('askBtn').disabled = false;
+    ASK.log = ASK.log.slice(0, 30);
+    try { sessionStorage.setItem(ASK_KEY, JSON.stringify(ASK.log.filter((x) => !x.wait))); } catch (e) { /* storage full or blocked */ }
+    renderAskLog();
+  }
+}
+function renderAskLog() {
+  $('askLog').innerHTML = ASK.log.map((x, i) => {
+    const head = `<div class="ask-q">${esc(x.q)}${x.meant ? ` <span class="ask-meant">หมายถึง ${esc(x.meant)}</span>` : ''}</div>`;
+    if (x.wait) return `<div class="ask-item">${head}<div class="ask-a ask-wait">กำลังหาคำตอบ…</div></div>`;
+    let body = esc(x.answer).replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (m, g) => g.split(',').map((n) => `<button class="ask-cite" data-no="${n.trim()}">${n.trim()}</button>`).join(''));
+    if (x.status === 'ask_back') body = `${esc(x.answer)}<div class="ask-opts">${x.options.map((h) => `<button class="ask-opt" data-i="${i}" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>`;
+    const guess = x.guessed && x.guessed.length ? `<div class="ask-guess">เข้าใจว่าหมายถึง ${esc(x.guessed.join(', '))}</div>` : '';
+    const src = x.sources && x.sources.length ? `<details${x.status === 'unchecked' ? ' open' : ''}><summary>แหล่งข้อมูล (${x.sources.length})</summary>${x.sources.map((s) =>
+      `<div class="ask-src" data-no="${s.no}"><b>${s.no}. ${esc(s.title)}</b> <span class="muted">${esc(s.source)}</span><p>${esc(s.text)}</p></div>`).join('')}</details>` : '';
+    return `<div class="ask-item ask-${x.status}">${head}${guess}<div class="ask-a">${body}</div>${src}</div>`;
+  }).join('');
+}
+
 function showTab(name, nav = name) {
   document.querySelectorAll('.tabpane').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === nav));
-  document.body.classList.toggle('page-home', ['home', 'history', 'setup', 'play', 'aset', 'review'].includes(name));
+  document.body.classList.toggle('page-home', ['home', 'history', 'setup', 'play', 'aset', 'review', 'ask'].includes(name));
   window.scrollTo(0, 0);
 }
 

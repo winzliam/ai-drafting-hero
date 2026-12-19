@@ -5,15 +5,19 @@
 Hosting (Render, see make_deploy.py): HOST=0.0.0.0, PORT is set by the host, DRAFTHERO_PUBLIC=1 hides the
 API docs page and the raw match-data endpoints (/api/matches...), which the web pages do not use.
 """
+import hashlib
 import os
 import re
 import sqlite3
 import sys
+import threading
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Optional, Union
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -23,6 +27,8 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 from recommender import DraftError, Recommender, ROLE_NAMES, SLOTS, TL  # noqa: E402
 import analyze as analyzer  # noqa: E402
+sys.path.insert(0, str(ROOT / 'app' / 'rag'))
+import ask as rag  # noqa: E402
 
 DATA = ROOT / 'Data'
 FRONTEND = ROOT / 'app' / 'frontend'
@@ -261,6 +267,75 @@ def analyze_match(match_id: str):
                state=_match_state(m), in_training_data=True,
                note=None if m['mode'] == 'global_ban_pick' else 'normal ban pick: slot order is assumed, ranks are approximate')
     return out
+
+
+# ---------- ถาม-ตอบ AI (RAG): questions go to Gemini, so each visitor gets a small daily number
+ASK_PER_DAY = int(os.environ.get('ASK_PER_DAY', '15'))        # per visitor
+ASK_PER_MIN = 5                                                # per visitor, against fast repeated clicks
+ASK_ALL_DAY = int(os.environ.get('ASK_ALL_DAY', '300'))       # whole site, keeps us inside the free quota
+_ask = {'bot': None, 'day': None, 'all': 0, 'seen': defaultdict(deque)}
+_ask_lock = threading.Lock()
+
+
+class AskIn(BaseModel):
+    question: str = Field(..., min_length=1, max_length=rag.MAX_QUESTION)
+    meant: Optional[str] = Field(None, max_length=40)      # hero chosen after we asked back
+
+
+def _visitor(request: Request):
+    """A one-way hash of the address (Render puts the real one first in X-Forwarded-For), kept in memory only."""
+    ip = (request.headers.get('x-forwarded-for') or '').split(',')[0].strip() or (request.client.host if request.client else '')
+    return hashlib.sha256(ip.encode()).hexdigest()[:16]
+
+
+def _left(who, now):
+    """(questions left today for this visitor, seconds to wait or 0). Drops counts from earlier days."""
+    day = time.strftime('%Y-%m-%d', time.gmtime(now + 7 * 3600))      # Thai day
+    if _ask['day'] != day:
+        _ask.update(day=day, all=0, seen=defaultdict(deque))
+    seen = _ask['seen'][who]
+    left = max(0, min(ASK_PER_DAY - len(seen), ASK_ALL_DAY - _ask['all']))
+    recent = [t for t in seen if now - t < 60]
+    wait = int(60 - (now - recent[0])) + 1 if len(recent) >= ASK_PER_MIN else 0
+    return left, wait
+
+
+@app.get('/api/ask/left')
+def ask_left(request: Request):
+    with _ask_lock:
+        left, _ = _left(_visitor(request), time.time())
+    return {'left': left, 'per_day': ASK_PER_DAY, 'ready': bool(rag.load_key())}
+
+
+@app.post('/api/ask')
+def ask_question(q: AskIn, request: Request):
+    """The question is not stored or logged. Only the count per visitor is kept, in memory, for today."""
+    who, now = _visitor(request), time.time()
+    with _ask_lock:
+        left, wait = _left(who, now)
+        if not left:
+            raise HTTPException(429, 'วันนี้ถามครบจำนวนแล้ว ลองใหม่พรุ่งนี้')
+        if wait:
+            raise HTTPException(429, f'ถามเร็วเกินไป รออีก {wait} วินาที')
+        if _ask['bot'] is None:
+            _ask['bot'] = rag.Ask()
+    rag.USED.n = 0
+    try:
+        r = _ask['bot'].ask(q.question, meant=q.meant)
+    except rag.AskError as e:
+        raise HTTPException(503, 'ระบบถามตอบยังไม่เปิดใช้' if 'GEMINI_API_KEY' in str(e) else str(e)) from None
+    finally:
+        if rag.USED.n:      # only questions that reached Gemini are counted
+            with _ask_lock:
+                _left(who, now)
+                _ask['seen'][who].append(now)
+                _ask['all'] += 1
+    with _ask_lock:
+        left, _ = _left(who, time.time())
+    guessed = r['understood']['guessed'] if r['status'] == 'ok' and not q.meant else []
+    answer = re.sub(r'^\(เข้าใจว่าหมายถึง [^)]*\)\s*', '', r['answer'])
+    return dict(status=r['status'], answer=answer, guessed=guessed, options=r.get('options', []), left=left,
+                sources=[dict(no=s['no'], title=s['title'], source=s['source'], text=s['text']) for s in r['sources']])
 
 
 @app.get('/', include_in_schema=False)

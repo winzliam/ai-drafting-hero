@@ -3,6 +3,9 @@ Data/
 Source/
 app/database/*.db
 app/models/
+app/rag/*.npz
+app/rag/eval_results*.json
+.env
 __pycache__/
 *.pyc
 *.log

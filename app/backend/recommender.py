@@ -19,6 +19,16 @@ import draft_eval  # noqa: E402
 MODELS = ROOT / 'app' / 'models'
 
 
+# Game rule: one team cannot have both Flowborn heroes (the other team may pick the other one)
+FLOWBORN = ('Flowborn(Mage)', 'Flowborn(Carry)')
+
+
+def flowborn_block(own_heroes):
+    """The Flowborn this team may no longer pick, or None."""
+    have = [h for h in FLOWBORN if h in own_heroes]
+    return FLOWBORN[1 - FLOWBORN.index(have[0])] if have else None
+
+
 class DraftError(ValueError):
     pass
 
@@ -123,6 +133,8 @@ class Recommender:
                 r = rid(role)
                 if r in taken: raise DraftError(f'{sd} already has a {ROLE_NAMES[r]} hero')
                 taken.add(r); seen.add(h); picks[sd].append((self.HI[h], r))
+            if all(self.HI[f] in [h for h, _ in picks[sd]] for f in FLOWBORN):
+                raise DraftError(f'{sd} cannot pick both Flowborn heroes')
             if len(bans[sd]) > 4 or len(picks[sd]) > 5: raise DraftError('too many bans or picks')
         for key in ('used_blue', 'used_red'):
             for h in st.get(key, []):
@@ -178,6 +190,9 @@ class Recommender:
                 score = score.copy() if score is model_score else score
                 score[i] -= self.RULE_PENALTY
         order = np.argsort(-score)
+        block = flowborn_block([self.H[h] for h, _ in picks[side]]) if action == 'pick' else None
+        if block:      # this team already has the other Flowborn
+            order = order[cand[order] != self.HI[block]]
         um = ctx['used'][side][0]
         C_ = self.fb.COL
         # inputs for the plain-language reasons (computed for the first REASONS_TOP heroes only)

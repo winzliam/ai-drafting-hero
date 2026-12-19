@@ -36,6 +36,8 @@ def main():
         copy(APP / 'backend' / f)
     for f in ('features.py', 'draft_eval.py'):
         copy(APP / 'ml' / f)
+    for f in ('knowledge.py', 'search.py', 'ask.py', 'hero_names_th.json', 'doc_vectors.npz'):   # ask page (RAG)
+        copy(APP / 'rag' / f)
     for f in (APP / 'frontend').iterdir():
         if f.is_file():
             copy(f)
@@ -74,8 +76,8 @@ def main():
         '# run-time only (scikit-learn is needed for training, not for the web app)\n'
         'numpy==2.5.1\nlightgbm==4.7.0\nfastapi==0.166.0\npydantic==2.14.4\nuvicorn==0.52.2\n', encoding='utf-8')
     (OUT / '.python-version').write_text('3.13\n', encoding='utf-8')
-    (OUT / '.gitattributes').write_text('* text=auto eol=lf\n*.png binary\n*.db binary\n', encoding='utf-8')   # same line endings on Windows and Linux
-    (OUT / '.gitignore').write_text('__pycache__/\n*.pyc\n*.log\n', encoding='utf-8')
+    (OUT / '.gitattributes').write_text('* text=auto eol=lf\n*.png binary\n*.db binary\n*.npz binary\n', encoding='utf-8')   # same line endings on Windows and Linux
+    (OUT / '.gitignore').write_text('__pycache__/\n*.pyc\n*.log\n.env\n', encoding='utf-8')
     (OUT / 'render.yaml').write_text(
         'services:\n'
         '  - type: web\n'
@@ -88,7 +90,9 @@ def main():
         '      - key: HOST\n'
         '        value: 0.0.0.0\n'
         '      - key: DRAFTHERO_PUBLIC\n'
-        '        value: "1"\n', encoding='utf-8')
+        '        value: "1"\n'
+        '      - key: GEMINI_API_KEY\n'   # set by hand in the Render dashboard, never in git
+        '        sync: false\n', encoding='utf-8')
     (OUT / 'README.md').write_text(
         '# DraftVictory\n\nเครื่องมือช่วยดราฟต์ RoV\n\n'
         'รันในเครื่อง: `pip install -r requirements.txt` แล้ว `python app/backend/main.py` → http://127.0.0.1:8000\n\n'

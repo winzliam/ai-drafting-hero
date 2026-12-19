@@ -23,6 +23,11 @@ The live demo runs this same code, together with the private match data and trai
 - Rank of every actual pick and ban in the model's list at that moment
 - Series overview across all games
 
+**Ask AI (ถาม-ตอบ AI)**
+- Ask in Thai (or English hero names) about patches, heroes, partners, counters, or pick, ban and win rates, and get a short answer with numbered sources
+- Retrieval-augmented generation (RAG): the answer may only use documents built from the match database and patch notes. If they do not cover the question, it says so instead of guessing
+- Understands Thai spellings and typos of hero names; when a name is unclear it offers buttons to choose the hero
+
 **Also:** history of finished series (stored in the browser), dark mode, phone layout.
 
 | Live draft with AI hints | Draft analysis |
@@ -32,6 +37,10 @@ The live demo runs this same code, together with the private match data and trai
 | Series summary | Phone |
 |---|---|
 | ![Series summary](docs/screenshots/series-summary.png) | ![Phone](docs/screenshots/mobile.png) |
+
+| Ask AI |
+|---|
+| ![Ask AI](docs/screenshots/ask.png) |
 
 ## How it works
 
@@ -47,6 +56,11 @@ draft screenshots ──► rov_scan.py (OpenCV) ──► reviewed match JSON �
 4. **Ranking models.** Two LightGBM **LambdaRank** models (pick and ban) rank all available heroes for the next slot. At run time the ranking can lean towards the current patch meta, and a few hand-written draft rules adjust it (for example, a hero that needs a tank roamer next to it).
 5. **Draft evaluation.** A small regularised logistic model compares the two finished drafts and estimates which side drafted better.
 6. **Analysis.** `app/backend/analyze.py` replays the draft slot by slot and lists strengths, risks and lane-aware alternative heroes for each side.
+7. **Ask AI (RAG).** `app/rag/` answers questions from the same database:
+   - `knowledge.py` turns the database into about 700 short Thai documents (hero profiles, patch changes, pick/ban/win statistics, partners, matchups, rankings). Lane-specific matchup documents are built on demand.
+   - `search.py` finds the documents on the server: rules read the hero names (Thai spellings, typos), lanes and intent, then BM25 over character trigrams ranks the documents. Only when the rules cannot read a question does it fall back to embeddings (`gemini-embedding-2`, vectors computed once and stored with the app).
+   - `ask.py` sends only the question and the top documents to an LLM (`gemini-3.5-flash-lite`, Gemini API) with a strict prompt: answer only from the documents and cite them. The code then checks the answer: every number must appear in a cited document and belong to the right hero, every hero named must be in the sources, and the sources must exist. A failed check gets one retry with a correction note; otherwise the answer is shown as unverified.
+   - Limits keep it inside the free tier: 15 questions per visitor and 300 for the whole site per day. Questions are not stored.
 
 ## Results
 
@@ -76,10 +90,13 @@ About 120 heroes are available, so a top-5 hit rate of over 50% means the actual
 
 **Draft evaluation:** on later games it had not seen (walk-forward), the side it rated higher won **55.9%** of 456 games. The draft is only one of many factors in a match, and the app says so next to every evaluation.
 
+**Ask AI:** 40 test questions with answer keys (`app/rag/eval.py`), written separately from the 16 questions used for tuning and not seen during tuning. On the first run on the test set, Gemini 3.5 Flash-Lite answered **35 of 40** correctly when checked by hand (Gemini 3.1 Flash-Lite: 34 of 40). The questions include traps: heroes or patches that are not in the data, off-topic questions and prompts asking for a made-up number, where the right answer is "no data".
+
 ## Tech stack
 
 - **Backend:** Python, FastAPI, Uvicorn, SQLite
 - **Machine learning:** LightGBM (LambdaRank), NumPy, scikit-learn and SciPy for training
+- **RAG:** Gemini API (gemini-3.5-flash-lite for answers, gemini-embedding-2 for embeddings), BM25 written from scratch, no vector database
 - **Data collection:** OpenCV
 - **Frontend:** plain HTML, CSS and JavaScript (no framework, no build step), responsive layout and dark mode
 - **Hosting:** Render (free web service)
@@ -93,6 +110,7 @@ app/
 ├─ database/   schema.sql, build_db.py
 ├─ ml/         features.py, train.py, draft_eval.py, train_draft_eval.py
 ├─ backend/    main.py (API + static files), recommender.py, analyze.py, reasons.py, test_api.py
+├─ rag/        knowledge.py, search.py, ask.py, eval.py, test_search.py, test_ask.py
 └─ frontend/   index.html, app.js, style.css
 ```
 
@@ -105,8 +123,11 @@ pip install -r requirements.txt
 python app/database/build_db.py            # Data/ -> app/database/drafting.db
 python app/ml/train.py --feature-set v2x   # trains the pick and ban models
 python app/ml/train_draft_eval.py          # trains the draft evaluator
+python app/rag/ask.py --embed              # Ask AI: document vectors (needs GEMINI_API_KEY)
 python app/backend/main.py                 # http://127.0.0.1:8000
 ```
+
+Ask AI needs a Gemini API key in the environment variable `GEMINI_API_KEY` (or in a `.env` file, which is not committed). Without it the rest of the app works and the ask page says it is not available.
 
 Or try the live demo.
 
