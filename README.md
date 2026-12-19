@@ -2,6 +2,7 @@
 
 DraftVictory helps players plan the hero draft (bans and picks) in **RoV / Arena of Valor**, a 5v5 mobile MOBA.
 It learns from professional matches and ranks every hero for the next ban or pick, then explains its choices in plain Thai.
+It also has an AI chatbot (RAG with Gemini) that answers questions about patches, heroes and match statistics, using only the project's own data and showing its sources.
 
 **Live demo:** [draftvictory.onrender.com](https://draftvictory.onrender.com) · the interface is in Thai · free hosting: the first visit after a quiet period can take about a minute to wake the server
 
