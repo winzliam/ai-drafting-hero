@@ -59,7 +59,9 @@ class AskError(Exception):
 
 
 def load_key():
-    key = os.environ.get('GEMINI_API_KEY', '').strip()
+    key = os.environ.get('GEMINI_API_KEY', '').strip().strip('"\'').strip()
+    if key.startswith('GEMINI_API_KEY='):          # whole .env line pasted into the host's value box
+        key = key.split('=', 1)[1].strip().strip('"\'').strip()
     env = ROOT / '.env'
     if not key and env.exists():
         for line in env.read_text(encoding='utf-8-sig').splitlines():
