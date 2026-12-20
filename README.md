@@ -8,7 +8,7 @@ It also has an AI chatbot (RAG with Gemini) that answers questions about patches
 
 The live demo runs this same code, together with the private match data and trained models (see [Running it](#running-it)).
 
-![Home](docs/screenshots/home.png)
+![Home](docs/screenshots/home.png?v=2)
 
 ## Features
 
